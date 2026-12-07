@@ -61,17 +61,19 @@ def build(destination):
 def install():
     desktop = Path.home() / "Desktop"
     support = Path.home() / "Library/Application Support/Lid Awake"
+    helpers = support / "Switches"
     agent = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
-    switches = [desktop / "合盖活跃.app", desktop / "关闭合盖活跃.app"]
-    targets = switches + [support / STATUS_NAME, agent]
-    existing = [str(path) for path in targets if path.exists()]
+    switches = [helpers / "合盖活跃.app", helpers / "关闭合盖活跃.app"]
+    legacy_switches = [desktop / app.name for app in switches]
+    targets = switches + legacy_switches + [support / STATUS_NAME, agent]
+    existing = [str(path) for path in targets if path.exists() or path.is_symlink()]
     if existing:
         raise SystemExit("以下路径已存在，请先备份或移走，再运行安装：\n" + "\n".join(existing))
 
     with tempfile.TemporaryDirectory(prefix="lid-awake-build-") as temporary:
         output = Path(temporary) / "build"
         build(output)
-        support.mkdir(parents=True, exist_ok=True)
+        helpers.mkdir(parents=True, exist_ok=True)
         agent.parent.mkdir(parents=True, exist_ok=True)
         for switch in switches:
             shutil.copytree(output / switch.name, switch)
@@ -82,7 +84,7 @@ def install():
             "RunAtLoad": True,
         })
         run("/bin/launchctl", "bootstrap", f"gui/{os.getuid()}", str(agent))
-    print("安装完成。桌面已有两个开关，菜单栏状态程序已启动。")
+    print("安装完成。点击菜单栏的笔记本图标，即可控制合盖活跃。")
 
 
 def main():
